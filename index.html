@@ -1,0 +1,1343 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexiCartes — Réseau v25 (Option B + Textures + Cycle + Règles + Équipes libres + Verrouillage salon)</title>
+  <style>
+    :root {
+      --felt: #14362a;
+      --gold: #d4af37;
+      --gold-soft: #f0d77b;
+      --cream: #faf6ec;
+      --ink: #1e293b;
+      --accent: #38bdf8;
+      --ok: #4ade80;
+      --warn: #fbbf24;
+      --err: #f87171;
+    }
+    * { box-sizing: border-box; font-family: "Avenir Next", "Segoe UI", system-ui, sans-serif; }
+    body {
+      margin: 0; min-height: 100vh; color: var(--cream);
+      background: radial-gradient(circle at 50% 25%, #1d4d3b 0%, #0f2920 55%, #07130f 100%);
+      padding: 18px 14px 32px;
+    }
+    .table-frame {
+      max-width: 1120px; margin: 0 auto; padding: 14px; border-radius: 22px;
+      background: linear-gradient(145deg, #6d4c41 0%, #3e2723 45%, #281815 100%);
+      border: 2px solid var(--gold); box-shadow: 0 24px 60px rgba(0,0,0,.72);
+    }
+    .table-felt {
+      border-radius: 14px; padding: 16px;
+      background: radial-gradient(ellipse at top, #1f5440 0%, var(--felt) 60%, #0d241c 100%);
+      border: 1px solid rgba(212,175,55,.45);
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .panel {
+      background: rgba(10,26,20,.62); border: 1px solid rgba(212,175,55,.28);
+      border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
+button, input, select {
+      background: rgba(15,38,30,.92); color: var(--cream);
+      border: 1px solid rgba(212,175,55,.4); border-radius: 8px; padding: 8px 12px; font-size: .9rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: linear-gradient(180deg, #e2c15a, #b89124); color: #1f1606; border-color: #f8e59a; }
+    button.success { background: linear-gradient(180deg, #22c55e, #15803d); color: #fff; border-color: #86efac; }
+    button:disabled { opacity: .45; cursor: not-allowed; }
+    .pill {
+      background: rgba(6,18,14,.75); border: 1px solid rgba(212,175,55,.3);
+      border-radius: 999px; padding: 4px 12px; font-size: .84rem;
+    }
+    .cards { display: flex; flex-wrap: wrap; gap: 10px; min-height: 112px; align-items: flex-start; }
+    .card-slot { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 78px; cursor: pointer; }
+    .card-slot.no-labels { width: 74px; }
+    .card-label-top, .card-label-bottom {
+      font-size: .7rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
+      background: rgba(6,18,14,.9); border: 1px solid rgba(212,175,55,.35); max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+    }
+    .card-label-top { color: var(--gold-soft); font-size: .88rem; }
+    .card {
+      position: relative; width: 72px; height: 92px; border-radius: 10px;
+      background: var(--cream); color: var(--ink); display: flex; align-items: center; justify-content: center;
+      font-weight: 800; border: 3px solid rgba(255,255,255,.85); box-shadow: 0 6px 14px rgba(0,0,0,.42);
+      overflow: hidden;
+    }
+    .card.joker { background: #fef08a; border-style: dashed; border-color: #ca8a04; }
+    .card.selected { border-color: var(--accent); transform: translateY(-6px); }
+    .card.locked { border-color: var(--warn); background: #fef3c7; }
+    .card.reprise { border-color: var(--warn); background: #fef9c3; }
+    .card.hidden-card { background: linear-gradient(135deg, #1b2a4a, #0f172a); color: var(--gold-soft); border-color: var(--gold); }
+    .cards.tapis-spread {
+      justify-content: center;
+      align-items: center;
+      padding: 14px 6px;
+      gap: 6px;
+    }
+    .cards.tapis-spread .card-slot {
+      transition: transform .2s ease;
+    }
+    .cards.tapis-spread .card-slot:nth-child(odd) {
+      transform: rotate(-7deg) translateY(4px);
+    }
+    .cards.tapis-spread .card-slot:nth-child(even) {
+      transform: rotate(6deg) translateY(-3px);
+    }
+    .cards.tapis-spread .card-slot:nth-child(3n) {
+      transform: rotate(-3deg) translateY(-6px);
+    }
+    .cards.tapis-spread .card-slot:hover {
+      transform: rotate(0deg) translateY(-8px) scale(1.06);
+      z-index: 10;
+    }
+    .card img.card-art {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      object-fit: cover; border-radius: 7px; z-index: 1; display: block;
+    }
+    .card .fallback-text { position: relative; z-index: 2; padding: 4px; text-align: center; }
+    .card.has-art .fallback-text { display: none; }
+    .order-badge {
+      position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 999px;
+      background: var(--accent); color: #020617; display: flex; align-items: center; justify-content: center;
+      font-size: .75rem; font-weight: 900; z-index: 3;
+    }
+    .table-split { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 720px) { .table-split { grid-template-columns: 1fr; } }
+    .zone-mat {
+      border-radius: 12px; padding: 12px 14px 14px;
+      background: radial-gradient(ellipse at 50% 25%, #378b6b 0%, #23614a 68%, #184736 100%);
+      border: 1px solid rgba(212,175,55,.55);
+    }
+    .zone-mat.right-active { border-color: var(--warn); }
+    .team-picker-box {
+      display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+      padding: 7px 10px; border-radius: 10px; font-size: .8rem;
+      background: rgba(6,18,14,.72); border: 1px solid rgba(212,175,55,.35); width: 100%;
+    }
+    .team-picker-box select { padding: 4px 8px; font-size: .8rem; }
+    .team-badge {
+      flex: 1 1 200px; border-radius: 10px; padding: 7px 11px; font-size: .82rem; font-weight: 700;
+      background: rgba(6,18,14,.72); border: 1px solid rgba(212,175,55,.35);
+    }
+    .team-badge.team-a { border-color: #38bdf8; color: #7dd3fc; }
+    .team-badge.team-b { border-color: #fb923c; color: #fdba74; }
+    .turn-banner {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 7px 11px; border-radius: 10px; font-size: .88rem; font-weight: 800;
+      background: rgba(6,18,14,.78); border: 2px solid rgba(240,215,123,.45); color: var(--gold-soft);
+    }
+    .turn-banner.is-mine {
+      background: rgba(21,128,61,.32); border-color: #4ade80; color: #bbf7d0;
+    }
+    .pbox .turn-tag {
+      display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
+      background: var(--gold-soft); color: #1f1606; font-size: .72rem; font-weight: 900;
+    }
+    .scores { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; }
+    .pbox { background: rgba(8,22,17,.55); border: 1px solid rgba(244,114,182,.45); border-radius: 10px; padding: 8px 11px; font-size: .8rem; color: #f472b6; }
+    .pbox.active { border: 3px solid var(--gold-soft); color: var(--gold-soft); box-shadow: 0 0 0 1px rgba(240,215,123,.35), 0 4px 12px rgba(0,0,0,.35); }
+    .pbox.dealer { box-shadow: inset 0 0 0 1px rgba(251,191,36,.55); }
+    .log { max-height: 165px; overflow-y: auto; font-size: .86rem; line-height: 1.5; }
+    .msg { font-weight: 600; margin-top: 8px; min-height: 22px; }
+    .ok { color: var(--ok); } .err { color: var(--err); } .muted { color: #b7c9c2; font-size: .85rem; }
+    .bonus-flash {
+      position: fixed; left: 50%; top: 44%; transform: translate(-50%, -50%) scale(.86);
+      z-index: 9999; pointer-events: none; opacity: 0;
+      padding: 18px 30px; border-radius: 18px;
+      background: radial-gradient(circle at top, rgba(34,197,94,.95), rgba(15,41,32,.96));
+      border: 3px solid var(--gold-soft); color: #fef9c3;
+      font-size: 1.55rem; font-weight: 900; text-align: center;
+      box-shadow: 0 18px 50px rgba(0,0,0,.75), 0 0 36px rgba(250,204,21,.55);
+      transition: opacity .25s ease, transform .25s ease;
+      max-width: 88vw;
+    }
+    .bonus-flash.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .bonus-flash small { display: block; font-size: .95rem; font-weight: 700; color: #bbf7d0; margin-top: 4px; }
+    .joker-bar { display: none; flex-wrap: wrap; gap: 6px; align-items: center; padding: 6px 10px; border-radius: 8px; background: rgba(66,32,6,.85); border: 1px solid #f59e0b; }
+    .joker-chip input { width: 36px; text-align: center; text-transform: uppercase; font-weight: 800; padding: 2px 4px; margin-left: 4px; }
+  </style>
+</head>
+<body>
+  <div class="table-frame"><div class="table-felt">
+    <div class="panel row" id="netBar">
+      <select id="netMode" aria-label="Mode de jeu" style="color:#4ade80;border-color:#4ade80;font-weight:700;">
+        <option value="local" style="color:#4ade80;background:#0f261e;">Mode Local</option>
+        <option value="online" style="color:#38bdf8;background:#0f261e;">Mode Réseau (WebSocket)</option>
+      </select>
+      <input id="netUrl" value="ws://localhost:8787" style="width:180px;color:#38bdf8;border-color:#38bdf8;" aria-label="URL WebSocket" />
+      <input id="netName" value="Joueur" placeholder="Pseudo" style="width:110px;color:#facc15;border-color:#facc15;" aria-label="Pseudo" />
+      <input id="netRoom" placeholder="Code salon" style="width:105px;text-transform:uppercase;color:#f472b6;border-color:#f472b6;" aria-label="Code salon" />
+      <button id="btnCreateRoom" type="button" style="color:#fb923c;border-color:#fb923c;">Créer</button>
+      <button id="btnJoinRoom" type="button" style="color:#c084fc;border-color:#c084fc;">Rejoindre</button>
+      <button id="btnStartOnline" type="button" disabled style="color:#2dd4bf;border-color:#2dd4bf;">Lancer</button>
+      <button id="btnInitGame" type="button" style="color:#a3e635;border-color:#a3e635;">Initialiser</button>
+      <button id="btnQuitGame" type="button" style="color:#f87171;border-color:#f87171;">Quitter</button>
+      <span id="netStatus" class="pill" style="color:#f0d77b;border-color:#f0d77b;font-weight:700;">Local</span>
+    </div>
+<div class="panel row" style="justify-content:space-between;">
+      <h1 style="margin:0;font-size:1.65rem;letter-spacing:.03em;text-shadow:0 2px 6px rgba(0,0,0,.5);">
+        <span style="color:#f87171;">L</span><span style="color:#fb923c;">e</span><span style="color:#facc15;">x</span><span style="color:#4ade80;">i</span><span style="color:#38bdf8;">C</span><span style="color:#818cf8;">a</span><span style="color:#c084fc;">r</span><span style="color:#f472b6;">t</span><span style="color:#2dd4bf;">e</span><span style="color:#f0d77b;">s</span>
+      </h1>
+      <div class="row">
+        <label style="color:#38bdf8;font-weight:700;">Joueurs :
+          <select id="playerCount" style="color:#e0f2fe;border-color:#38bdf8;">
+            <option value="2">2</option>
+            <option value="3">3</option>
+            <option value="4">4 (solo)</option>
+            <option value="4team">4 (2 équipes)</option>
+          </select>
+        </label>
+        <button id="newGameBtn" type="button" style="background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;border-color:#86efac;">Nouvelle partie</button>
+        <button id="toggleArtBtn" type="button" style="color:#f472b6;border-color:#f472b6;">Images : On</button>
+        <button class="success" id="nextRoundBtn" type="button" disabled>Manche suivante</button>
+        <a id="helpBtn" href="aide.pdf" download="aide.pdf" class="pill" style="text-decoration:none;color:#fde047;border-color:#eab308;font-weight:700;padding:8px 12px;border-radius:8px;background:rgba(15,38,30,.92);">Aide</a>
+        <span id="dictStatus" class="muted" style="display:none;"></span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <div class="table-split">
+        <div class="zone-mat">
+          <div class="row" style="justify-content:space-between;"><strong>Tapis</strong><span class="pill" id="dialTableBadge">0 carte</span></div>
+          <div class="cards" id="tableCards" style="margin-top:8px;"></div>
+        </div>
+        <div class="zone-mat" id="tableRightZone">
+          <div class="row" style="justify-content:space-between;">
+            <label style="cursor:pointer;"><input type="checkbox" id="useLastWordChk" /> <strong>Utiliser le mot précédent</strong></label>
+            <span class="pill" id="dialRightBadge">0 carte</span>
+          </div>
+          <div class="cards" id="lastWordCards" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-split" style="margin-bottom:12px;">
+      <div class="panel" style="margin-bottom:0;">
+        <div class="zone-mat">
+          <div class="row" style="justify-content:space-between;"><strong>Main</strong><span class="pill" id="dialHandBadge">0 carte</span></div>
+          <div class="cards" id="handCards" style="margin-top:8px;"></div>
+        </div>
+      </div>
+      <div class="panel" style="margin-bottom:0;display:flex;flex-direction:column;gap:10px;">
+        <div class="row" style="color:#38bdf8;">
+          <span id="draftHandInfo" class="pill" style="color:#38bdf8;border-color:#38bdf8;">Main : —</span>
+          <span id="draftTableInfo" class="pill" style="color:#38bdf8;border-color:#38bdf8;">Tapis : —</span>
+          <span id="selectedLettersInfo" class="pill" style="color:#38bdf8;border-color:#38bdf8;">Mot : —</span>
+        </div>
+        <div class="joker-bar" id="jokerBar">
+          <strong>Jokers :</strong>
+          <div id="jokerSlots" class="row"></div>
+        </div>
+        <div class="row" style="color:#fbbf24;">
+          <button class="primary" id="playWordBtn" type="button" style="color:#1f1606;border-color:#fde047;">Valider le mot</button>
+          <button class="primary" id="discardBtn" type="button" style="color:#1f1606;border-color:#fde047;">Poser &amp; passer</button>
+          <button class="primary" id="clearSelBtn" type="button" style="color:#1f1606;border-color:#fde047;">Effacer</button>
+          <label class="pill" style="cursor:pointer;color:#fbbf24;border-color:#fbbf24;"><input type="checkbox" id="strictDictChk" checked /> Vérif. dico</label>
+        </div>
+        <div id="statusMsg" class="msg" style="color:#4ade80;"></div>
+        <div id="teamPicker" class="row" style="display:none;gap:8px;flex-wrap:wrap;align-items:center;"></div>
+        <div id="turnBanner" class="turn-banner" aria-live="polite">Tour : —</div>
+        <div id="teamSummary" class="row" style="display:none;gap:8px;"></div>
+        <div class="scores" id="scores"></div>
+        <div id="metaInfo" class="muted" style="color:#c084fc;"></div>
+        <div class="row" style="color:#c084fc;">
+          <button id="toggleHandBtn" type="button" style="color:#c084fc;border-color:#c084fc;">Masquer / Afficher</button>
+</div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <strong>Journal</strong>
+      <div class="log" id="log"></div>
+    </div>
+  </div></div>
+
+<script>
+(() => {
+  const DECK_CFG = [
+    ['E',12,1],['S',6,1],['A',6,1],['N',5,1],['I',5,1],['T',5,1],['R',5,1],['U',5,1],
+    ['L',4,1],['O',2,2],['D',2,1],['C',2,3],['P',2,3],['M',2,3],['Q',1,8],['V',1,4],
+    ['G',1,3],['F',1,4],['B',1,4],['H',1,4],['X',1,10],['Y',1,10],['J',1,8],['Z',1,10],
+    ['K',1,10],['W',1,10]
+  ];
+  const VAL_MAP = Object.fromEntries(DECK_CFG.map(([l,,v]) => [l, v]));
+  const WIN_SCORE = 109;
+  const ACCENT_MAP = {
+    'Ç':'C','É':'E','È':'E','Ê':'E','Ë':'E','À':'A','Â':'A','Á':'A','Ã':'A','Ä':'A','Å':'A',
+    'Î':'I','Ï':'I','Ì':'I','Í':'I','Ô':'O','Ò':'O','Ó':'O','Õ':'O','Ö':'O','Ù':'U','Û':'U','Ü':'U','Ú':'U'
+  };
+
+  const FALLBACK_WORDS = ['MOT','CARTE','CARTES','JEU','JEUX','TABLE','TAPIS','MAIN','LETTRES','QUI','DIT','MIEUX','TOUT','POUR','MOI'];
+  let dictionary = new Set(FALLBACK_WORDS);
+  let dictSource = 'secours';
+  let state = null;
+  let hideHand = false;
+  let showCardArt = true;
+  let lastError = 'aucune';
+  let lastArtSample = '—';
+  let lastLoggedVersion = 0;
+  let lastCycleNotice = '';
+  const artStatus = new Map();
+  const draft = { hand: [], tableLeft: [], tableRight: [], sequence: [] };
+
+  const normalize = (raw) => [...String(raw || '').toUpperCase()].map(ch => ACCENT_MAP[ch] || ch).filter(ch => ch >= 'A' && ch <= 'Z').join('');
+  function parseDictionaryLines(text) {
+    const out = [];
+    for (const rawLine of String(text || '').split(/\r?\n/)) {
+      let line = rawLine.trim();
+      if (!line || line.startsWith('#') || line.startsWith('//')) continue;
+      line = line.split(/[\t\s\/,;|]+/)[0];
+      const w = normalize(line);
+      if (w.length >= 2) out.push(w);
+    }
+    return out;
+  }
+  let bonusFlashTimer = null;
+  function triggerBonusFlash(playerName, bonusPts, detail = '') {
+    if (!bonusPts || bonusPts <= 0) return;
+    const el = document.getElementById('bonusFlash');
+    if (!el) return;
+    el.innerHTML = `BONUS +${bonusPts} pts ! <small>${playerName}${detail ? ` — ${detail}` : ''}</small>`;
+    el.classList.add('show');
+    clearTimeout(bonusFlashTimer);
+    bonusFlashTimer = setTimeout(() => { el.classList.remove('show'); }, 3200);
+  }
+  const setMsg = (txt, cls = 'ok') => { const el = document.getElementById('statusMsg'); el.textContent = txt; el.className = `msg ${cls}`; el.style.color = cls === 'err' ? '#f87171' : '#4ade80'; };
+  const log = (txt) => {
+    const el = document.getElementById('log');
+    const div = document.createElement('div');
+    div.textContent = `• ${txt}`;
+    el.prepend(div);
+  };
+
+  function getTextureCandidates(slotIndex) {
+    const n = slotIndex + 1;
+    return [
+      `textures/tapis-${n}.jpg`, `textures/tapis-${n}.png`, `textures/tapis-${n}.webp`,
+      `textures/dos-${n}.jpg`, `textures/dos-${n}.png`, `textures/dos-${n}.webp`,
+      `textures/carte-${n}.jpg`, `textures/carte-${n}.png`, `textures/carte-${n}.webp`,
+      `textures/${n}.jpg`, `textures/${n}.png`, `textures/${n}.webp`,
+      `textures/dos.jpg`, `textures/dos.png`, `textures/dos.webp`
+    ];
+  }
+
+  function getArtCandidates(c) {
+    const base = c.id;
+    const lower = base.toLowerCase();
+    const letter = c.isJoker ? 'JOKER' : (c.letter || '');
+    const letterLower = letter.toLowerCase();
+    return [
+      `cards/${base}.jpg`, `cards/${base}.png`, `cards/${base}.webp`, `cards/${base}.jpeg`,
+      `cards/${lower}.jpg`, `cards/${lower}.png`,
+      `cards/${letter}.jpg`, `cards/${letter}.png`, `cards/${letterLower}.jpg`, `cards/${letterLower}.png`
+    ];
+  }
+
+  function updateArtDiag() {
+    let ok = 0, ko = 0;
+    for (const entry of artStatus.values()) {
+      if (entry.status === 'ok') ok++;
+      else if (entry.status === 'ko') ko++;
+    }
+    const el = document.getElementById('diagArt');
+    if (el) el.textContent = `${ok} / ${ko}`;
+    const sampleEl = document.getElementById('diagArtSample');
+    if (sampleEl) sampleEl.textContent = lastArtSample;
+  }
+
+  function createDeck() {
+    const deck = [];
+    for (const [letter, freq, val] of DECK_CFG) {
+      for (let i = 1; i <= freq; i++) deck.push({ id: `${letter}-${i}`, letter, isJoker: false, baseValue: val, assignedLetter: null });
+    }
+    for (let i = 1; i <= 2; i++) deck.push({ id: `JOKER-${i}`, letter: null, isJoker: true, baseValue: 0, assignedLetter: null });
+    return deck;
+  }
+  const shuffle = (arr) => { const a = [...arr]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const cardVal = (c) => {
+    if (!c) return 0;
+    if (c.isJoker) return c.assignedLetter ? (VAL_MAP[c.assignedLetter] || 0) : 0;
+    return typeof c.baseValue === 'number' ? c.baseValue : (typeof c.pts === 'number' ? c.pts : (VAL_MAP[c.letter] || 0));
+  };
+  const cardLetter = (c) => (!c ? '' : (!c.isJoker ? c.letter : (c.assignedLetter || '★')));
+  const getDraftWord = () => draft.sequence.map(x => cardLetter(x.card)).join('');
+
+  function clearDraft(resetJokers = true) {
+    if (resetJokers) {
+      const locked = new Set((state?.lastWordPlay?.cards || []).map(c => c.id));
+      for (const { card } of draft.sequence) {
+        if (card?.isJoker && !locked.has(card.id)) card.assignedLetter = null;
+      }
+    }
+    draft.hand = []; draft.tableLeft = []; draft.tableRight = []; draft.sequence = [];
+  }
+
+  function areTeamsBalanced(players) {
+    if (!Array.isArray(players) || players.length !== 4) return true;
+    const c0 = players.filter((p, i) => (p.teamId ?? (i % 2)) === 0).length;
+    const c1 = players.filter((p, i) => (p.teamId ?? (i % 2)) === 1).length;
+    return c0 === 2 && c1 === 2;
+  }
+
+  function setPlayerTeam(seatIdx, teamId) {
+    if (!state?.players?.[seatIdx]) return;
+    const isOnline = Boolean(window.__lexiIsOnline);
+    const inLobby = state.phase === 'IDLE' || state.phase === 'LOBBY';
+    if (isOnline && (state.mySeat !== 0 || !inLobby)) return;
+    const nextTeam = teamId === 1 ? 1 : 0;
+    state.players[seatIdx].teamId = nextTeam;
+    if (window.__lexiIsOnline) {
+      net.send({ type: 'SET_TEAM', seatIndex: seatIdx, team: nextTeam === 1 ? 'B' : 'A' });
+    }
+    if (!areTeamsBalanced(state.players)) {
+      setMsg('Équipes déséquilibrées : prévoyez 2 joueurs en Éq. A et 2 en Éq. B.', 'err');
+    } else {
+      setMsg('Équipes équilibrées (2 contre 2).', 'ok');
+    }
+    render();
+  }
+
+  function swapSeats(seatA, seatB) {
+    if (!state?.players || seatA === seatB) return;
+    const isOnline = Boolean(window.__lexiIsOnline);
+    const inLobby = state.phase === 'IDLE' || state.phase === 'LOBBY';
+    if (isOnline && (state.mySeat !== 0 || !inLobby)) return;
+    if (!state.players[seatA] || !state.players[seatB]) return;
+    const tmp = state.players[seatA];
+    state.players[seatA] = state.players[seatB];
+    state.players[seatB] = tmp;
+    state.players.forEach((p, idx) => { p.id = `P${idx + 1}`; });
+    if (state.dealerIndex === seatA) state.dealerIndex = seatB;
+    else if (state.dealerIndex === seatB) state.dealerIndex = seatA;
+    if (state.currentIndex === seatA) state.currentIndex = seatB;
+    else if (state.currentIndex === seatB) state.currentIndex = seatA;
+    if (window.__lexiIsOnline) {
+      net.send({ type: 'SWAP_SEATS', seatA, seatB });
+    }
+    log(`Échange des sièges ${seatA + 1} et ${seatB + 1}.`);
+    setMsg(`Places inversées : Joueur ${seatA + 1} ↔ Joueur ${seatB + 1}.`, 'ok');
+    render();
+  }
+
+  function renderTeamPicker(isTeamMode, isOnline) {
+    const pickerEl = document.getElementById('teamPicker');
+    if (!pickerEl) return;
+    if (!isTeamMode || !state?.players || state.players.length !== 4) {
+      pickerEl.style.display = 'none';
+      pickerEl.innerHTML = '';
+      return;
+    }
+    const isHost = !isOnline || state.mySeat === 0;
+    const inLobby = state.phase === 'IDLE' || state.phase === 'LOBBY';
+    const canEditTeams = !isOnline || (isHost && inLobby);
+
+    pickerEl.style.display = 'flex';
+    pickerEl.innerHTML = '';
+
+    const box = document.createElement('div');
+    box.className = 'team-picker-box';
+    const title = document.createElement('strong');
+    title.textContent = 'Choix des partenaires :';
+    title.style.color = 'var(--gold-soft)';
+    box.appendChild(title);
+
+    state.players.forEach((p, idx) => {
+      const lbl = document.createElement('label');
+      lbl.style.display = 'inline-flex';
+      lbl.style.alignItems = 'center';
+      lbl.style.gap = '4px';
+      lbl.textContent = `${p.name} : `;
+      const sel = document.createElement('select');
+      sel.innerHTML = '<option value="0">Éq. A</option><option value="1">Éq. B</option>';
+      sel.value = String(p.teamId ?? (idx % 2));
+      sel.disabled = !canEditTeams;
+      sel.onchange = (e) => setPlayerTeam(idx, Number(e.target.value));
+      lbl.appendChild(sel);
+      box.appendChild(lbl);
+    });
+
+    const swapBtn = document.createElement('button');
+    swapBtn.type = 'button';
+    swapBtn.textContent = 'Inverser 2 ↔ 3';
+    swapBtn.disabled = !canEditTeams;
+    swapBtn.onclick = () => swapSeats(1, 2);
+    box.appendChild(swapBtn);
+
+    const swapBtn2 = document.createElement('button');
+    swapBtn2.type = 'button';
+    swapBtn2.textContent = 'Inverser 2 ↔ 4';
+    swapBtn2.disabled = !canEditTeams;
+    swapBtn2.onclick = () => swapSeats(1, 3);
+    box.appendChild(swapBtn2);
+
+    const balanced = areTeamsBalanced(state.players);
+    const status = document.createElement('span');
+    status.className = 'pill';
+    status.style.borderColor = balanced ? '#4ade80' : '#f87171';
+    status.style.color = balanced ? '#4ade80' : '#f87171';
+    status.textContent = balanced ? '2 vs 2 OK' : 'Déséquilibré';
+    box.appendChild(status);
+
+    pickerEl.appendChild(box);
+  }
+
+  function getTeamTotals(players, isOnline) {
+    const teams = [0, 1].map((tid) => {
+      const members = (players || []).filter((p, idx) => (p.teamId ?? (idx % 2)) === tid);
+      const score = members.reduce((s, p) => Math.max(s, p.totalScore ?? 0), 0);
+      const wonPts = members.reduce((s, p) => s + (p.wonCards || []).reduce((cs, c) => cs + cardVal(c), 0), 0);
+      const bonus = members.reduce((s, p) => s + (p.bonus ?? 0), 0);
+      return { tid, label: tid === 0 ? 'Équipe A (1 & 3)' : 'Équipe B (2 & 4)', members, score, wonPts, bonus };
+    });
+    return teams;
+  }
+
+  function getBaseScore(count, isDealer, isTeam) {
+    if (count === 2 || isTeam) return 54;
+    if (count === 3) return isDealer ? 36 : 34;
+    return 27;
+  }
+
+  function initGame(deal = true) {
+    const mode = document.getElementById('playerCount').value;
+    const isTeam = mode === '4team';
+    const count = mode === '2' ? 2 : mode === '3' ? 3 : 4;
+    state = {
+      players: Array.from({ length: count }, (_, i) => ({
+        id: `P${i + 1}`,
+        name: isTeam ? `Joueur ${i + 1}` : `Joueur ${i + 1}`,
+        teamId: isTeam ? (i % 2) : i,
+        hand: [], wonCards: [], bonus: 0, totalScore: 0
+      })),
+      isTeam, count, dealerIndex: Math.floor(Math.random() * count),
+      currentIndex: 0, round: 1, phase: deal ? 'PLAYING' : 'IDLE',
+      deck: [], table: [], tableFaceDown: false, lastWordPlay: null, lastActorIndex: null,
+      roundEndTriggerIndex: null, cycleNotice: null, winnerLabel: null, mySeat: 0, effectiveDealerIndex: 0
+    };
+    document.getElementById('log').innerHTML = '';
+    if (deal) {
+      startRound(true);
+    } else {
+      state.deck = shuffle(createDeck());
+      state.table = Array.from({ length: 8 }, (_, i) => ({ id: `TAPIS-TEX-${i + 1}`, slot: i + 1, isTextureBack: true }));
+      state.tableFaceDown = true;
+      log('En attente — cliquez sur "Nouvelle partie" pour distribuer aux joueurs.');
+      setMsg('8 cartes de textures/ disposées en biais sur le tapis.', 'ok');
+    }
+    render();
+  }
+
+  function startRound(dealTable) {
+    if (dealTable) {
+      state.deck = shuffle(createDeck());
+      state.table = state.deck.splice(0, 8);
+      state.players.forEach(p => { p.wonCards = []; p.bonus = 0; });
+    }
+    state.tableFaceDown = false;
+    state.players.forEach(p => { p.hand = state.deck.splice(0, Math.min(6, state.deck.length)); });
+    state.lastWordPlay = null;
+    state.lastActorIndex = null;
+    state.roundEndTriggerIndex = null;
+    state.cycleNotice = null;
+    state.currentIndex = (state.dealerIndex + 1) % state.count;
+    state.phase = 'PLAYING';
+    hideHand = false;
+    clearDraft(true);
+    document.getElementById('useLastWordChk').checked = false;
+    document.getElementById('nextRoundBtn').disabled = true;
+    log(`Manche ${state.round} — Distributeur : ${state.players[state.dealerIndex].name}.`);
+    setMsg(`Partie lancée ! Tour de ${state.players[state.currentIndex]?.name || '—'}.`, 'ok');
+    render();
+  }
+
+  function advanceTurn() {
+    const p = state.players[state.currentIndex];
+    if (p.hand.length === 0 && state.roundEndTriggerIndex === null) {
+      state.roundEndTriggerIndex = state.dealerIndex;
+      state.cycleNotice = `${p.name} a vidé sa main — fin de cycle au distributeur.`;
+    }
+    if (state.roundEndTriggerIndex !== null && state.currentIndex === state.roundEndTriggerIndex) {
+      endCycleOrRound();
+      return;
+    }
+    state.currentIndex = (state.currentIndex + 1) % state.count;
+    hideHand = false;
+    clearDraft(true);
+    setMsg(`Tour de ${state.players[state.currentIndex]?.name || '—'}.`, 'ok');
+  }
+
+  function endCycleOrRound() {
+    let moved = 0;
+    state.players.forEach(p => {
+      if (p.hand.length) {
+        p.hand.forEach(c => { c.assignedLetter = null; });
+        state.table.push(...p.hand);
+        moved += p.hand.length;
+        p.hand = [];
+      }
+    });
+    state.roundEndTriggerIndex = null;
+    state.lastWordPlay = null;
+
+    if (state.deck.length >= state.count * 6) {
+      state.players.forEach(p => { p.hand = state.deck.splice(0, 6); });
+      state.currentIndex = (state.dealerIndex + 1) % state.count;
+      state.phase = 'PLAYING';
+      hideHand = false;
+      clearDraft(true);
+      log(`Cycle terminé (${moved} carte(s) sur le tapis) — 6 cartes redistribuées, tapis conservé.`);
+      setMsg('6 cartes redistribuées à chaque joueur sans toucher au tapis.', 'ok');
+      render();
+      return;
+    }
+
+    state.phase = 'ROUND_END';
+    if (state.table.length && state.lastActorIndex !== null) {
+      state.players[state.lastActorIndex].wonCards.push(...state.table);
+      state.table = [];
+    }
+    if (state.isTeam) {
+      for (const teamId of [0, 1]) {
+        const members = state.players.filter(p => p.teamId === teamId);
+        const cardsVal = members.reduce((s, p) => s + p.wonCards.reduce((cs, c) => cs + cardVal(c), 0), 0);
+        const bonusSum = members.reduce((s, p) => s + p.bonus, 0);
+        const diff = Math.max(0, cardsVal - getBaseScore(state.count, false, true)) + bonusSum;
+        members.forEach(p => { p.totalScore += diff; });
+      }
+    } else {
+      state.players.forEach((p, i) => {
+        const cardsVal = p.wonCards.reduce((s, c) => s + cardVal(c), 0);
+        const diff = Math.max(0, cardsVal - getBaseScore(state.count, i === state.dealerIndex, false)) + p.bonus;
+        p.totalScore += diff;
+      });
+    }
+    const top = state.players.find(p => p.totalScore >= WIN_SCORE);
+    if (top) {
+      state.phase = 'GAME_OVER';
+      state.winnerLabel = state.isTeam ? `Équipe ${(top.teamId % 2) + 1}` : top.name;
+      log(`Victoire de ${state.winnerLabel} (${top.totalScore} pts).`);
+    } else {
+      state.dealerIndex = (state.dealerIndex + 1) % state.count;
+      state.round++;
+      document.getElementById('nextRoundBtn').disabled = false;
+    }
+    render();
+  }
+
+  function toggleDraftCard(zone, card) {
+    const idx = draft.sequence.findIndex(x => x.zone === zone && x.card.id === card.id);
+    if (idx >= 0) {
+      draft.sequence.splice(idx, 1);
+      draft[zone] = draft[zone].filter(c => c.id !== card.id);
+      if (card.isJoker) card.assignedLetter = null;
+    } else {
+      draft.sequence.push({ zone, card });
+      draft[zone].push(card);
+    }
+    render();
+  }
+
+  function getOrderNumber(zone, id) {
+    const idx = draft.sequence.findIndex(x => x.zone === zone && x.card.id === id);
+    return idx >= 0 ? idx + 1 : 0;
+  }
+
+  function attachArtLoader(img, cardEl, card, customCandidates = null) {
+    const cacheKey = customCandidates ? `TEX:${card.id}` : card.id;
+    const candidates = customCandidates || getArtCandidates(card);
+    const cached = artStatus.get(cacheKey);
+    if (cached?.status === 'ok') {
+      img.src = cached.src;
+      cardEl.classList.add('has-art');
+      return;
+    }
+    if (cached?.status === 'ko') {
+      img.remove();
+      cardEl.classList.remove('has-art');
+      return;
+    }
+
+    let attempt = 0;
+    const tryNext = () => {
+      if (attempt >= candidates.length) {
+        artStatus.set(cacheKey, { status: 'ko', src: '' });
+        img.remove();
+        cardEl.classList.remove('has-art');
+        updateArtDiag();
+        return;
+      }
+      const url = candidates[attempt++];
+      lastArtSample = url;
+      img.src = url;
+    };
+
+    img.onload = () => {
+      artStatus.set(cacheKey, { status: 'ok', src: img.getAttribute('src') || '' });
+      cardEl.classList.add('has-art');
+      updateArtDiag();
+    };
+    img.onerror = () => {
+      tryNext();
+    };
+
+    artStatus.set(cacheKey, { status: 'pending', src: candidates[0] });
+    tryNext();
+  }
+
+  function renderCard(c, orderNum, onClick, forceHide = false, extraClass = '', opts = {}) {
+    const hideLabels = Boolean(opts.hideLabels);
+    const textureSlot = typeof opts.textureSlot === 'number' ? opts.textureSlot : null;
+
+    const slot = document.createElement('div');
+    slot.className = `card-slot ${hideLabels ? 'no-labels' : ''}`;
+
+    const el = document.createElement('div');
+    el.className = `card ${forceHide ? 'hidden-card' : ''} ${c.isJoker ? 'joker' : ''} ${orderNum ? 'selected' : ''} ${extraClass}`;
+
+    if (forceHide) {
+      const fb = document.createElement('div');
+      fb.className = 'fallback-text';
+      fb.textContent = '';
+      el.appendChild(fb);
+      if (showCardArt && textureSlot !== null) {
+        const img = document.createElement('img');
+        img.className = 'card-art';
+        img.alt = '';
+        el.appendChild(img);
+        attachArtLoader(img, el, c, getTextureCandidates(textureSlot));
+      }
+    } else {
+      const lbl = cardLetter(c);
+      const val = cardVal(c);
+      if (orderNum) {
+        const b = document.createElement('div'); b.className = 'order-badge'; b.textContent = String(orderNum);
+        el.appendChild(b);
+      }
+      const fb = document.createElement('div'); fb.className = 'fallback-text'; fb.textContent = `${lbl} (${val})`;
+      el.appendChild(fb);
+      if (showCardArt) {
+        const img = document.createElement('img');
+        img.className = 'card-art';
+        img.alt = c.id;
+        el.appendChild(img);
+        attachArtLoader(img, el, c);
+      }
+      if (!hideLabels) {
+        const top = document.createElement('div');
+        top.className = 'card-label-top';
+        top.textContent = lbl;
+        const bottom = document.createElement('div');
+        bottom.className = 'card-label-bottom';
+        bottom.textContent = `${c.id} · ${val}pt`;
+        slot.append(top);
+        slot.append(el, bottom);
+        slot.onclick = onClick;
+        return slot;
+      }
+    }
+
+    slot.append(el);
+    slot.onclick = onClick;
+    return slot;
+  }
+
+  function renderJokerBar() {
+    const bar = document.getElementById('jokerBar');
+    const slots = document.getElementById('jokerSlots');
+    const jokers = draft.sequence.map(x => x.card).filter(c => c?.isJoker);
+    if (!jokers.length) { bar.style.display = 'none'; slots.innerHTML = ''; return; }
+    bar.style.display = 'flex';
+    slots.innerHTML = '';
+    for (const c of jokers) {
+      const chip = document.createElement('span'); chip.className = 'joker-chip';
+      const inp = document.createElement('input'); inp.maxLength = 1; inp.value = c.assignedLetter || '';
+      inp.oninput = (e) => { c.assignedLetter = normalize(e.target.value).slice(0, 1) || null; e.target.value = c.assignedLetter || ''; render(); };
+      chip.append(`${c.id}=`, inp);
+      slots.appendChild(chip);
+    }
+  }
+
+  function render() {
+    if (!state) return;
+    const isOnline = Boolean(window.__lexiIsOnline);
+    const dealerIdx = state.dealerIndex ?? 0;
+    const effectiveDealerIdx = isOnline ? (state.effectiveDealerIndex ?? dealerIdx) : dealerIdx;
+    const isDealerForControls = !isOnline || state.mySeat === effectiveDealerIdx;
+
+    const scoresEl = document.getElementById('scores');
+    scoresEl.innerHTML = '';
+    const seatPosLabels = ['Haut', 'Droite', 'Bas', 'Gauche'];
+    const isTeamMode = Boolean(state.isTeam) || (state.count === 4 && state.players.some(p => (p.teamId ?? 0) === 1));
+    const teamSummaryEl = document.getElementById('teamSummary');
+    if (teamSummaryEl) {
+      renderTeamPicker(isTeamMode, isOnline);
+      if (isTeamMode && state.players.length === 4) {
+        const totals = getTeamTotals(state.players, isOnline);
+        teamSummaryEl.style.display = 'flex';
+        teamSummaryEl.innerHTML = '';
+        totals.forEach((t) => {
+          const badge = document.createElement('div');
+          badge.className = `team-badge ${t.tid === 0 ? 'team-a' : 'team-b'}`;
+          badge.textContent = isOnline
+            ? `${t.label} : ${t.score}/109 pts`
+            : `${t.label} : ${t.score}/109 pts · manche ${t.wonPts} pts (+${t.bonus} bonus)`;
+          teamSummaryEl.appendChild(badge);
+        });
+      } else {
+        renderTeamPicker(false, isOnline);
+        teamSummaryEl.style.display = 'none';
+        teamSummaryEl.innerHTML = '';
+      }
+    }
+
+    state.players.forEach((p, i) => {
+      const isDealer = i === dealerIdx;
+      const box = document.createElement('div');
+      box.className = `pbox ${i === state.currentIndex && state.phase === 'PLAYING' ? 'active' : ''} ${isDealer ? 'dealer' : ''}`;
+      const wonPts = (p.wonCards || []).reduce((s, c) => s + cardVal(c), 0);
+      const cardsInfo = isOnline
+        ? `${p.handCount ?? p.hand?.length ?? 0} carte(s) en main`
+        : `${p.wonCards?.length ?? 0} cartes (${wonPts} pts · bonus +${p.bonus ?? 0})`;
+      const roleTag = i === 0 && isOnline ? ' [Hôte]' : '';
+      const dealerTag = isDealer ? ' (Dist.)' : '';
+      const teamTag = isTeamMode ? ` · Éq.${((p.teamId ?? (i % 2)) === 0 ? 'A' : 'B')}` : '';
+      const posTag = state.players.length === 4 ? ` [${seatPosLabels[i]}]` : '';
+      const isActiveTurn = (i === state.currentIndex) && (state.phase === 'PLAYING' || state.phase === 'READY_TO_DEAL');
+      if (isActiveTurn) box.classList.add('active');
+      box.textContent = `${p.name}${posTag}${teamTag}${roleTag}${dealerTag} — ${p.totalScore ?? 0}/109 pts · ${cardsInfo}`;
+      if (isActiveTurn) {
+        const tag = document.createElement('span');
+        tag.className = 'turn-tag';
+        tag.textContent = (isOnline && i === state.mySeat) ? '▶ Votre tour' : '▶ Tour';
+        box.appendChild(tag);
+      }
+      scoresEl.appendChild(box);
+    });
+
+    const cur = state.players[state.currentIndex] || state.players[0];
+    const owner = state.players[state.mySeat] || cur;
+    const dealer = state.players[dealerIdx];
+    const useLast = document.getElementById('useLastWordChk').checked;
+    const lw = state.lastWordPlay;
+
+    const triggerSeat = state.cycleTriggerSeat ?? state.roundEndTriggerIndex;
+    const cycleTag = (triggerSeat !== null && triggerSeat !== undefined)
+      ? ` · Fin de cycle au dist. (${dealer?.name || '—'})`
+      : '';
+
+    const turnBannerEl = document.getElementById('turnBanner');
+    if (turnBannerEl) {
+      if (state.phase === 'GAME_OVER' || state.phase === 'ENDED') {
+        turnBannerEl.className = 'turn-banner';
+        turnBannerEl.textContent = `Partie terminée — Gagnant : ${state.winnerLabel || 'fin de partie'}`;
+      } else if (state.phase === 'IDLE' || state.phase === 'LOBBY') {
+        turnBannerEl.className = 'turn-banner';
+        turnBannerEl.textContent = isOnline
+          ? 'Salon prêt — cliquez sur "Lancer" (hôte) pour démarrer'
+          : 'Prêt — cliquez sur "Nouvelle partie" pour distribuer';
+      } else if (state.phase === 'READY_TO_DEAL') {
+        turnBannerEl.className = 'turn-banner';
+        turnBannerEl.textContent = `Distributeur tiré au sort : ${dealer?.name || '—'} — cliquez sur "Nouvelle partie"`;
+      } else if (state.phase === 'ROUND_END') {
+        turnBannerEl.className = 'turn-banner';
+        turnBannerEl.textContent = `Fin de manche — ${dealer?.name || '—'} : cliquez sur "Manche suivante"`;
+      } else {
+        const isMine = isOnline && state.currentIndex === state.mySeat;
+        turnBannerEl.className = `turn-banner ${isMine ? 'is-mine' : ''}`;
+        const posLabel = state.players.length === 4 ? ` [${seatPosLabels[state.currentIndex] || ''}]` : '';
+        const eqLabel = isTeamMode ? ` · Éq.${((cur?.teamId ?? (state.currentIndex % 2)) === 0 ? 'A' : 'B')}` : '';
+        turnBannerEl.textContent = isMine
+          ? `▶ C'est VOTRE tour de jouer${posLabel}${eqLabel}`
+          : `▶ Tour de jouer : ${cur?.name || '—'}${posLabel}${eqLabel}`;
+      }
+    }
+
+    const metaEl = document.getElementById('metaInfo');
+    if (state.phase === 'GAME_OVER' || state.phase === 'ENDED') {
+      metaEl.textContent = `Terminé — Gagnant : ${state.winnerLabel || 'fin de partie'}`;
+    } else if (state.phase === 'IDLE' || state.phase === 'LOBBY') {
+      metaEl.textContent = isOnline
+        ? 'En attente dans le salon — l\'hôte peut cliquer sur "Lancer".'
+        : 'Prêt à jouer — cliquez sur "Nouvelle partie" pour distribuer les cartes.';
+    } else if (state.phase === 'READY_TO_DEAL') {
+      metaEl.textContent =
+        `Manche ${state.round} · Tirage au sort : ${dealer ? dealer.name : '—'} est désigné pour distribuer (cliquez sur "Nouvelle partie").`;
+    } else if (state.phase === 'ROUND_END') {
+      metaEl.textContent =
+        `Fin de manche ${state.round} · ${dealer ? dealer.name : '—'} doit cliquer sur "Manche suivante".`;
+    } else {
+      const deckLen = Array.isArray(state.deck) ? state.deck.length : (state.deckCount ?? 0);
+      metaEl.textContent =
+        `Manche ${state.round} · Sabot : ${deckLen} · Dist. : ${dealer ? dealer.name : '—'} · Tour : ${cur ? cur.name : '—'}${cycleTag}`;
+    }
+
+    const tEl = document.getElementById('tableCards');
+    tEl.innerHTML = '';
+    const isTexturePhase = state.phase === 'IDLE' || state.phase === 'READY_TO_DEAL' || Boolean(state.tableFaceDown);
+    tEl.classList.toggle('tapis-spread', isTexturePhase);
+    const tableList = isTexturePhase
+      ? (state.table?.length === 8 ? state.table : Array.from({ length: 8 }, (_, i) => ({ id: `TAPIS-TEX-${i + 1}`, slot: i + 1, isTextureBack: true })))
+      : (state.table || []);
+    tableList.forEach((c, idx) => tEl.appendChild(
+      renderCard(
+        c,
+        getOrderNumber('tableLeft', c.id),
+        () => state.phase === 'PLAYING' && toggleDraftCard('tableLeft', c),
+        isTexturePhase,
+        '',
+        { hideLabels: isTexturePhase, textureSlot: isTexturePhase ? idx : null }
+      )
+    ));
+
+    const lwEl = document.getElementById('lastWordCards'); lwEl.innerHTML = '';
+    const hasPrevCards = Boolean(lw && Array.isArray(lw.cards) && lw.cards.length > 0);
+    const rightCards = lw ? lw.cards : [];
+    (lw?.cards || []).forEach(c => {
+      const orderNum = getOrderNumber('tableRight', c.id);
+      lwEl.appendChild(renderCard(
+        c,
+        orderNum,
+        () => {
+          if (state.phase !== 'PLAYING') return;
+          const chk = document.getElementById('useLastWordChk');
+          if (chk && !chk.checked) chk.checked = true;
+          toggleDraftCard('tableRight', c);
+        },
+        false,
+        (useLast || draft.tableRight.length > 0) ? 'reprise' : 'locked'
+      ));
+    });
+    document.getElementById('tableRightZone').classList.toggle('right-active', Boolean(hasPrevCards && (useLast || draft.tableRight.length > 0)));
+
+    const hEl = document.getElementById('handCards'); hEl.innerHTML = '';
+    (owner?.hand || []).forEach(c => hEl.appendChild(renderCard(c, getOrderNumber('hand', c.id), () => !hideHand && toggleDraftCard('hand', c), hideHand, '', { hideLabels: hideHand })));
+
+    const word = getDraftWord();
+    document.getElementById('draftHandInfo').textContent = `Main : ${draft.hand.map(cardLetter).join(' ') || '—'}`;
+    document.getElementById('draftTableInfo').textContent = `Tapis : ${[...draft.tableLeft, ...draft.tableRight].map(cardLetter).join(' ') || '—'}`;
+    document.getElementById('selectedLettersInfo').textContent = `Mot : ${word || '—'}`;
+    document.getElementById('dialTableBadge').textContent = `${tableList.length} carte(s)`;
+    document.getElementById('dialRightBadge').textContent = `${rightCards.length} carte(s)`;
+    document.getElementById('dialHandBadge').textContent = `${(owner?.hand || []).length} carte(s)`;
+    { const __el = document.getElementById('diagRaw'); if (__el) __el.textContent = JSON.stringify(word); }
+    { const __el = document.getElementById('diagDictSize'); if (__el) __el.textContent = String(dictionary.size); }
+    { const __el = document.getElementById('diagDictSrc'); if (__el) __el.textContent = dictSource; }
+    { const __el = document.getElementById('diagError'); if (__el) __el.textContent = lastError; }
+    updateArtDiag();
+
+    renderJokerBar();
+    const teamsOk = !isTeamMode || areTeamsBalanced(state.players);
+    const myTurn = teamsOk && (!isOnline ? state.phase === 'PLAYING' : (state.phase === 'PLAYING' && state.currentIndex === state.mySeat));
+    document.getElementById('playWordBtn').disabled = !myTurn;
+    document.getElementById('discardBtn').disabled = !myTurn;
+    const hasLastWord = Boolean(lw && Array.isArray(lw.cards) && lw.cards.length > 0);
+    const chkEl = document.getElementById('useLastWordChk');
+    chkEl.disabled = !hasLastWord;
+    if (!hasLastWord) chkEl.checked = false;
+
+    const canNewGame = !isOnline
+      ? true
+      : (isDealerForControls && (state.phase === 'READY_TO_DEAL' || state.phase === 'ENDED' || state.phase === 'GAME_OVER'));
+    document.getElementById('newGameBtn').disabled = !canNewGame;
+
+    const isHost = !isOnline || state.mySeat === 0;
+    const inLobby = state.phase === 'IDLE' || state.phase === 'LOBBY';
+    const playerCountEl = document.getElementById('playerCount');
+    if (playerCountEl) {
+      const lockedForPlayer = isOnline ? !(isHost && inLobby) : false;
+      playerCountEl.disabled = lockedForPlayer;
+      const hostName = state.players?.[0]?.name || 'Hôte';
+      const lockInfo = isOnline
+        ? (lockedForPlayer
+            ? (inLobby ? `Fixé par ${hostName} (hôte)` : `Verrouillé — partie en cours (fixé par ${hostName})`)
+            : 'Vous pouvez fixer le nombre de joueurs (hôte)')
+        : 'Mode local : modifiable librement';
+      playerCountEl.title = lockInfo;
+      if (playerCountEl.parentElement) playerCountEl.parentElement.title = lockInfo;
+      let badge = document.getElementById('playerCountLockInfo');
+      if (!badge && playerCountEl.parentElement) {
+        badge = document.createElement('span');
+        badge.id = 'playerCountLockInfo';
+        badge.className = 'pill';
+        badge.style.marginLeft = '6px';
+        badge.style.fontSize = '.78rem';
+        playerCountEl.parentElement.appendChild(badge);
+      }
+      if (badge) {
+        if (isOnline && lockedForPlayer) {
+          badge.textContent = `Fixé par ${hostName}`;
+          badge.style.color = '#fde047';
+          badge.style.borderColor = '#eab308';
+          badge.style.display = 'inline-block';
+        } else {
+          badge.textContent = '';
+          badge.style.display = 'none';
+        }
+      }
+    }
+
+    const canNextRound = !isOnline
+      ? state.phase === 'ROUND_END'
+      : (isDealerForControls && state.phase === 'ROUND_END');
+    document.getElementById('nextRoundBtn').disabled = !canNextRound;
+  }
+
+  class LexiNetClient {
+    constructor(cb) { this.cb = cb; this.ws = null; this.queue = []; }
+    connect(url) {
+      this.disconnect();
+      this.cb.onStatus?.('Connexion...');
+      const ws = new WebSocket(url);
+      this.ws = ws;
+      ws.onopen = () => {
+        this.cb.onStatus?.('Connecté');
+        while (this.queue.length) {
+          ws.send(JSON.stringify(this.queue.shift()));
+        }
+        const roomId = sessionStorage.getItem('lexi_room');
+        const playerToken = sessionStorage.getItem('lexi_token');
+        if (roomId && playerToken) this.send({ type: 'JOIN_ROOM', roomId, playerToken });
+      };
+      ws.onmessage = (ev) => {
+        let msg;
+        try { msg = JSON.parse(ev.data); } catch { return; }
+        if (msg.type === 'ROOM_JOINED') {
+          sessionStorage.setItem('lexi_room', msg.roomId);
+          sessionStorage.setItem('lexi_token', msg.playerToken);
+          this.cb.onJoined?.(msg);
+        } else if (msg.type === 'STATE_SYNC') {
+          this.cb.onStateSync?.(msg.state);
+        } else if (msg.type === 'ACTION_REJECTED') {
+          this.cb.onError?.(msg.reason || 'Action refusée');
+        }
+      };
+      ws.onclose = () => this.cb.onStatus?.('Déconnecté');
+      ws.onerror = () => this.cb.onStatus?.('Erreur WS');
+    }
+    disconnect() {
+      this.queue = [];
+      if (this.ws) { this.ws.close(); this.ws = null; }
+    }
+    send(p) {
+      if (this.ws?.readyState === WebSocket.OPEN) {
+        this.ws.send(JSON.stringify(p));
+      } else if (this.ws?.readyState === WebSocket.CONNECTING) {
+        this.queue.push(p);
+      }
+    }
+  }
+
+  const net = new LexiNetClient({
+    onStatus: (s) => { document.getElementById('netStatus').textContent = s; },
+    onError: (r) => setMsg(r, 'err'),
+    onJoined: ({ roomId, seatIndex }) => {
+      document.getElementById('netRoom').value = roomId;
+      document.getElementById('btnStartOnline').disabled = (typeof seatIndex === 'number' && seatIndex !== 0);
+      if (state && typeof seatIndex === 'number') state.mySeat = seatIndex;
+      document.getElementById('netStatus').textContent = `Salon ${roomId}${typeof seatIndex === 'number' ? ` (#${seatIndex + 1})` : ''}`;
+    },
+    onStateSync: (remote) => {
+      if (!remote) return;
+      const phase = String(remote.phase || 'PLAYING').toUpperCase();
+      const mySeat = typeof remote.mySeat === 'number' ? remote.mySeat : (state?.mySeat ?? 0);
+
+      const mappedPlayers = Array.isArray(remote.players)
+        ? remote.players.map((p, idx) => {
+            const prev = state?.players?.[idx] || {};
+            const isMe = p.seat === mySeat || p.isMe;
+            return {
+              ...prev,
+              id: `P${(p.seat ?? idx) + 1}`,
+              name: p.name ?? prev.name ?? `Joueur ${idx + 1}`,
+              teamId: typeof p.team === 'string' ? (p.team === 'B' ? 1 : 0) : ((p.seat ?? idx) % 2),
+              hand: isMe && Array.isArray(remote.myHand) ? remote.myHand : [],
+              handCount: p.handCount ?? 0,
+              wonCards: prev.wonCards || [],
+              bonus: 0,
+              totalScore: p.score ?? 0,
+              connected: p.connected ?? true
+            };
+          })
+        : (state?.players || []);
+
+      const tableCards = Array.isArray(remote.table)
+        ? remote.table
+        : (remote.discardTop ? [remote.discardTop] : []);
+
+      const lastWordPlay = remote.lastWord
+        ? {
+            word: remote.lastWord.word,
+            cards: Array.isArray(remote.lastWord.cards) ? remote.lastWord.cards : [],
+            qdmChainBonus: 0
+          }
+        : null;
+
+      state = {
+        ...state,
+        ...remote,
+        phase,
+        mySeat,
+        count: mappedPlayers.length || state?.count || 2,
+        players: mappedPlayers,
+        dealerIndex: typeof remote.dealerIndex === 'number' ? remote.dealerIndex : 0,
+        effectiveDealerIndex: typeof remote.effectiveDealerIndex === 'number' ? remote.effectiveDealerIndex : 0,
+        currentIndex: (typeof remote.turnIndex === 'number' ? remote.turnIndex : (typeof remote.currentIndex === 'number' ? remote.currentIndex : 0)),
+        table: tableCards,
+        tableFaceDown: Boolean(remote.tableFaceDown),
+        lastWordPlay,
+        deck: Array.from({ length: remote.deckCount ?? 0 })
+      };
+
+      const roomLabel = remote.roomId ? `Salon ${remote.roomId} (#${mySeat + 1})` : document.getElementById('netStatus').textContent;
+      document.getElementById('netStatus').textContent = roomLabel;
+      document.getElementById('btnStartOnline').disabled = (mySeat !== 0 || phase !== 'LOBBY');
+
+      if (remote.cycleNotice && remote.cycleNotice !== lastCycleNotice) {
+        lastCycleNotice = remote.cycleNotice;
+        log(remote.cycleNotice);
+        setMsg(remote.cycleNotice, 'ok');
+      }
+
+      if (typeof remote.version === 'number' && remote.version !== lastLoggedVersion) {
+        lastLoggedVersion = remote.version;
+        const dealerName = mappedPlayers[state.dealerIndex]?.name || '—';
+        if (phase === 'READY_TO_DEAL') {
+          log(`8 cartes de textures/ posées en biais. Tirage au sort : ${dealerName} distribue.`);
+          setMsg(`${dealerName} est désigné pour cliquer sur "Nouvelle partie".`, 'ok');
+        } else if (phase === 'PLAYING') {
+          const curName = mappedPlayers[state.currentIndex]?.name || '—';
+          if (remote.boardWords?.length === 0) {
+            log(`Manche ${state.round} lancée par ${dealerName} (8 tapis, 6 cartes/joueur).`);
+            setMsg(`Partie lancée ! Tour de ${curName}.`, 'ok');
+          } else {
+            setMsg(`Tour de ${curName}.`, 'ok');
+          }
+        } else if (phase === 'ROUND_END') {
+          log(`Fin de manche ${state.round} — en attente de ${dealerName} ("Manche suivante").`);
+        }
+      }
+
+      const lastBoardWord = Array.isArray(remote.boardWords) && remote.boardWords.length ? remote.boardWords[remote.boardWords.length - 1] : null;
+      const netBonus = (lastBoardWord?.qdmBonus || 0) + (lastBoardWord?.tpmBonus || 0) + (lastBoardWord?.bonus || 0);
+      if (netBonus > 0 && typeof remote.version === 'number' && remote.version === lastLoggedVersion) {
+        const actorName = mappedPlayers[lastBoardWord?.seatIndex ?? state.lastActorIndex ?? 0]?.name || 'Joueur';
+        triggerBonusFlash(actorName, netBonus, lastBoardWord?.word || '');
+      }
+      clearDraft(false);
+      render();
+    }
+  });
+
+  function playWord() {
+    const word = normalize(getDraftWord());
+    if (word.length < 2) return setMsg('Sélectionnez au moins 2 cartes.', 'err');
+    const totalSelected = draft.hand.length + draft.tableLeft.length + draft.tableRight.length;
+    if (totalSelected < 2) return setMsg('Sélectionnez au moins 2 cartes.', 'err');
+    if (draft.sequence.some(x => x.card.isJoker && !x.card.assignedLetter)) return setMsg('Attribuez une lettre à chaque joker.', 'err');
+
+    if (window.__lexiIsOnline) {
+      const jokerAssignments = Object.fromEntries(draft.sequence.filter(x => x.card.isJoker).map(x => [x.card.id, x.card.assignedLetter]));
+      const prevWordCardIds = draft.sequence.filter(x => x.zone === 'tableRight').map(x => x.card.id);
+      net.send({ type: 'PLAY_WORD', cardIds: draft.sequence.map(x => x.card.id), jokerAssignments, prevWordCardIds });
+      return;
+    }
+    const strictDict = document.getElementById('strictDictChk')?.checked !== false;
+    if (strictDict && !dictionary.has(word)) {
+      const sample = [...dictionary].slice(0, 5).join(', ');
+      return setMsg(`"${word}" absent du dictionnaire (${dictionary.size} mots, ex: ${sample}).`, 'err');
+    }
+
+    const useLast = document.getElementById('useLastWordChk').checked;
+    const p = state.players[state.currentIndex];
+    const handIds = new Set(draft.hand.map(c => c.id));
+    const tableIds = new Set(draft.tableLeft.map(c => c.id));
+    const rightIds = new Set(draft.tableRight.map(c => c.id));
+    const handCards = draft.sequence.filter(x => x.zone === 'hand').map(x => x.card);
+    const tableCards = draft.sequence.filter(x => x.zone === 'tableLeft').map(x => x.card);
+    const prevWordCards = draft.sequence.filter(x => x.zone === 'tableRight').map(x => x.card);
+    const wonFromPlay = [...handCards, ...tableCards];
+    const qdmBonus = (useLast || draft.tableRight.length > 0) && state.lastWordPlay
+      ? (state.lastWordPlay.qdmChainBonus || 0) + (draft.hand.length + draft.tableLeft.length + draft.tableRight.length) * 5
+      : 0;
+    const tpmBonus = state.table.length > 0 && tableIds.size === state.table.length ? 5 : 0;
+
+    p.hand = p.hand.filter(c => !handIds.has(c.id));
+    state.table = state.table.filter(c => !tableIds.has(c.id));
+    p.wonCards.push(...wonFromPlay);
+    p.bonus += qdmBonus + tpmBonus;
+
+    // Les cartes exploitées dans "Utiliser le mot précédent" restent dans ce cadre
+    const basePrevCards = state.lastWordPlay?.cards || [];
+    const keptPrevCards = basePrevCards.filter(c => !rightIds.has(c.id));
+    const nextPrevCards = [...keptPrevCards, ...prevWordCards];
+    state.lastWordPlay = { word, cards: nextPrevCards, qdmChainBonus: qdmBonus };
+    state.lastActorIndex = state.currentIndex;
+    const totalBonus = qdmBonus + tpmBonus;
+    if (totalBonus > 0) {
+      const reasons = [qdmBonus ? `QDM +${qdmBonus}` : '', tpmBonus ? `TPM +${tpmBonus}` : ''].filter(Boolean).join(' · ');
+      triggerBonusFlash(p.name, totalBonus, `${word} (${reasons})`);
+    }
+    log(`${p.name} forme ${word} (+${totalBonus} bonus ; ${prevWordCards.length} carte(s) conservée(s) dans le mot précédent).`);
+    setMsg(`Mot "${word}" validé.`, 'ok');
+    clearDraft(false);
+    advanceTurn();
+    render();
+  }
+
+  function discardCard() {
+    if (!draft.hand.length) return setMsg('Sélectionnez au moins 1 carte de votre main.', 'err');
+    if (window.__lexiIsOnline) {
+      net.send({ type: 'PASS_TURN', cardIds: draft.hand.map(c => c.id) });
+      return;
+    }
+    const p = state.players[state.currentIndex];
+    const ids = new Set(draft.hand.map(c => c.id));
+    const moved = p.hand.filter(c => ids.has(c.id));
+    p.hand = p.hand.filter(c => !ids.has(c.id));
+    moved.forEach(c => { c.assignedLetter = null; });
+    const prevCards = state.lastWordPlay?.cards ? [...state.lastWordPlay.cards] : [];
+    state.lastWordPlay = {
+      word: moved.map(cardLetter).join(''),
+      cards: [...prevCards, ...moved],
+      qdmChainBonus: 0
+    };
+    log(`${p.name} pose ${moved.map(cardLetter).join(', ')} dans "Utiliser le mot précédent" et passe.`);
+    clearDraft(true);
+    advanceTurn();
+    render();
+  }
+
+  document.getElementById('netMode').onchange = (e) => {
+    window.__lexiIsOnline = e.target.value === 'online';
+    if (window.__lexiIsOnline) net.connect(document.getElementById('netUrl').value.trim() || 'ws://localhost:8787');
+    else { net.disconnect(); document.getElementById('netStatus').textContent = 'Local'; }
+    render();
+  };
+  document.getElementById('btnCreateRoom').onclick = () => {
+    if (!window.__lexiIsOnline) { document.getElementById('netMode').value = 'online'; document.getElementById('netMode').dispatchEvent(new Event('change')); }
+    net.send({ type: 'CREATE_ROOM', name: document.getElementById('netName').value.trim() || 'Joueur', maxPlayers: 4 });
+  };
+  document.getElementById('btnJoinRoom').onclick = () => {
+    if (!window.__lexiIsOnline) { document.getElementById('netMode').value = 'online'; document.getElementById('netMode').dispatchEvent(new Event('change')); }
+    net.send({ type: 'JOIN_ROOM', roomId: document.getElementById('netRoom').value.trim().toUpperCase(), name: document.getElementById('netName').value.trim() || 'Joueur' });
+  };
+  document.getElementById('btnStartOnline').onclick = () => net.send({ type: 'START_GAME' });
+  document.getElementById('btnInitGame').onclick = () => {
+    if (window.__lexiIsOnline) {
+      net.send({ type: 'START_GAME' });
+      setMsg('Réinitialisation demandée au serveur.', 'ok');
+    } else {
+      initGame(false);
+      setMsg('Jeu réinitialisé — prêt à distribuer.', 'ok');
+    }
+  };
+  document.getElementById('btnQuitGame').onclick = () => {
+    if (confirm('Quitter et fermer le jeu ?')) {
+      if (window.__lexiIsOnline) net.disconnect();
+      window.close();
+      setTimeout(() => {
+        document.body.innerHTML = '<div style="display:flex;align-items:center;justify-content:center;min-height:100vh;color:#faf6ec;font-family:system-ui,sans-serif;text-align:center;padding:24px;"><div><h2 style="margin:0 0 8px;">Jeu fermé</h2><p style="margin:0;opacity:.8;">Vous pouvez maintenant fermer cet onglet.</p></div></div>';
+      }, 150);
+    }
+  };
+  document.getElementById('newGameBtn').onclick = () => {
+    if (window.__lexiIsOnline) {
+      net.send({ type: 'DEAL_ROUND' });
+    } else {
+      initGame(true);
+    }
+  };
+  document.getElementById('playWordBtn').onclick = playWord;
+  document.getElementById('discardBtn').onclick = discardCard;
+  document.getElementById('clearSelBtn').onclick = () => { clearDraft(true); document.getElementById('useLastWordChk').checked = false; render(); };
+  document.getElementById('toggleArtBtn').onclick = (e) => { showCardArt = !showCardArt; e.target.textContent = `Images : ${showCardArt ? 'On' : 'Off'}`; render(); };
+  document.getElementById('retryArtBtn').onclick = () => { artStatus.clear(); lastArtSample = '—'; render(); };
+  document.getElementById('toggleHandBtn').onclick = () => { hideHand = !hideHand; render(); };
+  document.getElementById('nextRoundBtn').onclick = () => {
+    if (window.__lexiIsOnline) {
+      net.send({ type: 'NEXT_ROUND' });
+    } else {
+      startRound(false);
+    }
+  };
+  document.getElementById('useLastWordChk').onchange = (e) => {
+    if (e.target.checked && state?.lastWordPlay?.cards?.length) {
+      setMsg(`Mot précédent "${state.lastWordPlay.word}" activé : cliquez sur ses cartes pour les intégrer.`, 'ok');
+    }
+    render();
+  };
+
+  async function loadDefaultDictionary(forceFetch = false) {
+    const paths = [
+      'dico/francais.txt',
+      './dico/francais.txt',
+      '../dico/francais.txt',
+      'francais.txt'
+    ];
+    dictSource = 'chargement...';
+    document.getElementById('dictStatus').textContent = 'Chargement auto...';
+    render();
+
+    if (!forceFetch) {
+      try {
+        const cached = JSON.parse(localStorage.getItem('lexicartes_dict_v1') || 'null');
+        if (Array.isArray(cached) && cached.length > FALLBACK_WORDS.length) {
+          dictionary = new Set(cached);
+          dictSource = 'cache';
+          document.getElementById('dictStatus').textContent = `${dictionary.size} mots (cache)`;
+          render();
+        }
+      } catch {}
+    }
+
+    if (location.protocol === 'file:') {
+      dictSource = dictSource === 'cache' ? 'cache (file://)' : 'secours (file://)';
+      document.getElementById('dictStatus').textContent = 'file:// : serveur HTTP requis pour auto-load';
+      render();
+      return;
+    }
+
+    let lastStatus = '';
+    for (const path of paths) {
+      try {
+        const resp = await fetch(path, { cache: 'no-store' });
+        if (!resp.ok) {
+          lastStatus = `${path} (${resp.status})`;
+          continue;
+        }
+        const text = await resp.text();
+        const words = parseDictionaryLines(text);
+        if (words.length >= 20) {
+          dictionary = new Set(words);
+          dictSource = path;
+          lastError = 'aucune';
+          try {
+            const arr = [...dictionary];
+            if (arr.length <= 400000) localStorage.setItem('lexicartes_dict_v1', JSON.stringify(arr));
+          } catch {}
+          document.getElementById('dictStatus').textContent = `${dictionary.size} mots (${path})`;
+          render();
+          return;
+        }
+        lastStatus = `${path} (vide)`;
+      } catch (err) {
+        lastStatus = `${path} (réseau)`;
+      }
+    }
+
+    if (dictSource === 'chargement...') dictSource = 'secours';
+    document.getElementById('dictStatus').textContent = lastStatus ? `Auto échoué : ${lastStatus}` : 'Auto échoué';
+    render();
+  }
+
+  document.getElementById('reloadDictBtn').onclick = () => { try { localStorage.removeItem('lexicartes_dict_v1'); } catch {} loadDefaultDictionary(true); };
+
+  window.onerror = (msg, _, line) => { lastError = `${msg} (L${line})`; render(); };
+
+  loadDefaultDictionary(false);
+  initGame(false);
+})();
+</script>
+<div id="bonusFlash" class="bonus-flash" aria-live="polite"></div>
+</body>
+</html>

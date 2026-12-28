@@ -1,0 +1,16 @@
+{
+  "name": "lexicartes-network",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.23.4"
+  },
+  "description": "- `lexicartes-reseau-v2.html` : version corrigée (apostrophe échappée, doublon `clearLastWordJokerAssignments()` retiré, pont `applyRemoteState` / `renderAll` ajouté, mode WebSocket conservé comme référence). - `server.js` : serveur Node.js WebSocket (`ws`) fourni dans le kit. - `package.json` : dépendances (`ws`).",
+  "keywords": [],
+  "author": "",
+  "license": "ISC"
+}
