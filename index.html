@@ -238,9 +238,6 @@
         <div id="teamSummary" class="row" style="display:none;gap:8px;"></div>
         <div class="scores" id="scores"></div>
         <div id="metaInfo" class="muted" style="color:#c084fc;"></div>
-        <div class="row" style="color:#c084fc;">
-          <button id="toggleHandBtn" type="button" style="color:#c084fc;border-color:#c084fc;">Masquer / Afficher</button>
-        </div>
       </div>
     </div>
 
@@ -559,7 +556,7 @@
       if (isActiveTurn) {
         const tag = document.createElement('span');
         tag.className = 'turn-tag';
-        tag.textContent = i === state.mySeat ? '▶ Votre tour' : '▶ Tour';
+        tag.textContent = i === state.mySeat ? 'Votre tour' : 'Tour';
         box.appendChild(tag);
       }
       scoresEl.appendChild(box);
@@ -636,7 +633,7 @@
       metaEl.textContent = `Fin de manche ${state.round} · ${dealer ? dealer.name : '—'} doit cliquer sur "Manche suivante".`;
     } else {
       const deckLen = Array.isArray(state.deck) ? state.deck.length : (state.deckCount ?? 0);
-      metaEl.textContent = `Manche ${state.round} · Sabot : ${deckLen} · Dist. : ${dealer ? dealer.name : '—'} · Tour : ${cur ? cur.name : '—'}`;
+      metaEl.textContent = `Manche ${state.round} · Sabot : ${deckLen} · Dist. : ${dealer ? dealer.name : '—'}`;
     }
 
     const tEl = document.getElementById('tableCards');
@@ -754,7 +751,6 @@
       if (state && typeof seatIndex === 'number') state.mySeat = seatIndex;
       document.getElementById('netStatus').textContent = `Salon ${roomId}${typeof seatIndex === 'number' ? ` (#${seatIndex + 1})` : ''}`;
       welcomeDismissed = true;
-      setMsg(`Connecté au salon ${roomId}.`, 'ok');
     },
     onStateSync: (remote) => {
       if (!remote) return;
@@ -878,7 +874,6 @@
   document.getElementById('nextRoundBtn').onclick = () => net.send({ type: 'NEXT_ROUND' });
   document.getElementById('clearSelBtn').onclick = () => { clearDraft(true); document.getElementById('useLastWordChk').checked = false; render(); };
   document.getElementById('toggleArtBtn').onclick = (e) => { showCardArt = !showCardArt; e.target.textContent = `Images : ${showCardArt ? 'On' : 'Off'}`; render(); };
-  document.getElementById('toggleHandBtn').onclick = () => { hideHand = !hideHand; render(); };
   document.getElementById('useLastWordChk').onchange = (e) => {
     if (e.target.checked && state?.lastWordPlay?.cards?.length) {
       setMsg(`Mot précédent "${state.lastWordPlay.word}" activé : cliquez sur ses cartes pour les intégrer.`, 'ok');
