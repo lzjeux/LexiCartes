@@ -168,7 +168,7 @@
     </div>
 
     <div class="welcome-banner" id="welcomeBanner" role="status">
-      <span>Créez un salon ou entrez un code salon pour jouer</span>
+      <span id="welcomeBannerText">Créez un salon ou entrez un code salon pour jouer</span>
       <button id="closeWelcomeBannerBtn" type="button" aria-label="Fermer le message" title="Fermer">×</button>
     </div>
     <div class="panel row" id="topBar" style="justify-content:space-between;">
@@ -588,7 +588,7 @@
       } else {
         preDealMessage = state.mySeat === 0
           ? 'Salon prêt — cliquez sur "Lancer" pour démarrer'
-          : 'En attente que l'hôte clique sur "Lancer"';
+          : 'En attente que l\'hôte clique sur "Lancer"';
       }
     } else if (state.phase === 'READY_TO_DEAL') {
       preDealMessage = `Distributeur tiré au sort : ${dealer?.name || '—'} — cliquez sur "Distribuer"`;
