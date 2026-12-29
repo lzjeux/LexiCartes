@@ -108,6 +108,19 @@
       background: rgba(6,18,14,.78); border: 2px solid rgba(240,215,123,.45); color: var(--gold-soft);
     }
     .turn-banner.is-mine { background: rgba(21,128,61,.32); border-color: #4ade80; color: #bbf7d0; }
+    .welcome-banner {
+      display: flex; align-items: center; gap: 14px;
+      width: fit-content; max-width: 94%; margin: 0 auto 12px;
+      padding: 10px 18px; border-radius: 999px;
+      background: linear-gradient(135deg, rgba(251,191,36,.24), rgba(245,158,11,.16));
+      border: 2px solid #fbbf24;
+      box-shadow: 0 8px 24px rgba(0,0,0,.35);
+      color: #fef3c7; font-size: .94rem; font-weight: 700;
+    }
+    .welcome-banner button {
+      padding: 3px 9px; font-size: .85rem; line-height: 1.2; border-radius: 999px;
+      background: rgba(15,38,30,.85); border-color: #fbbf24; color: #fde68a;
+    }
     .pbox .turn-tag {
       display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px;
       background: var(--gold-soft); color: #1f1606; font-size: .72rem; font-weight: 900;
@@ -137,36 +150,43 @@
 </head>
 <body>
   <div class="table-frame"><div class="table-felt">
-    <div class="panel row" id="netBar">
-      <span class="pill" style="color:#38bdf8;border-color:#38bdf8;font-weight:700;">Mode Réseau (WebSocket)</span>
-      <input id="netUrl" value="" style="width:240px;color:#38bdf8;border-color:#38bdf8;" aria-label="URL WebSocket" placeholder="wss://..." />
-      <input id="netName" value="Joueur" placeholder="Pseudo" style="width:110px;color:#facc15;border-color:#facc15;" aria-label="Pseudo" />
-      <input id="netRoom" placeholder="Code salon" style="width:105px;text-transform:uppercase;color:#f472b6;border-color:#f472b6;" aria-label="Code salon" />
-      <button id="btnCreateRoom" type="button" style="color:#fb923c;border-color:#fb923c;">Créer</button>
-      <button id="btnJoinRoom" type="button" style="color:#c084fc;border-color:#c084fc;">Rejoindre</button>
-      <button id="btnStartOnline" type="button" disabled style="color:#2dd4bf;border-color:#2dd4bf;">Lancer</button>
-      <button id="btnInitGame" type="button" disabled style="color:#a3e635;border-color:#a3e635;">Initialiser</button>
-      <button id="btnQuitGame" type="button" style="color:#f87171;border-color:#f87171;">Quitter</button>
-      <span id="netStatus" class="pill" style="color:#f0d77b;border-color:#f0d77b;font-weight:700;">Connexion...</span>
+    <div class="panel row" id="netBar" style="justify-content:space-between;">
+      <div class="row">
+        <input id="netUrl" type="hidden" value="" aria-label="URL WebSocket" />
+        <input id="netName" value="" placeholder="Nom" style="width:110px;color:#38bdf8;border-color:#38bdf8;" aria-label="Nom du joueur" />
+        <input id="netRoom" placeholder="Code salon" style="width:105px;text-transform:uppercase;color:#38bdf8;border-color:#38bdf8;" aria-label="Code salon" />
+        <button id="btnCreateRoom" type="button" style="color:#38bdf8;border-color:#38bdf8;">Créer</button>
+        <button id="btnJoinRoom" type="button" style="color:#38bdf8;border-color:#38bdf8;">Rejoindre</button>
+      </div>
+      <span id="netStatus" class="pill" style="color:#38bdf8;border-color:#38bdf8;font-weight:700;">Connexion...</span>
+      <div class="row" id="netRightGroup">
+        <button id="btnStartOnline" type="button" disabled style="color:#38bdf8;border-color:#38bdf8;">Lancer</button>
+        <button id="btnInitGame" type="button" disabled style="color:#38bdf8;border-color:#38bdf8;">Initialiser</button>
+        <button id="btnQuitGame" type="button" style="color:#38bdf8;border-color:#38bdf8;">Quitter</button>
+        <a id="helpBtn" href="aide.pdf" download="aide.pdf" class="pill" style="text-decoration:none;color:#38bdf8;border-color:#38bdf8;font-weight:700;padding:8px 12px;border-radius:8px;background:rgba(15,38,30,.92);">Aide</a>
+      </div>
     </div>
 
-    <div class="panel row" style="justify-content:space-between;">
-      <h1 style="margin:0;font-size:1.65rem;letter-spacing:.03em;text-shadow:0 2px 6px rgba(0,0,0,.5);">
+    <div class="welcome-banner" id="welcomeBanner" role="status">
+      <span>Créez un salon ou entrez un code salon pour jouer</span>
+      <button id="closeWelcomeBannerBtn" type="button" aria-label="Fermer le message" title="Fermer">×</button>
+    </div>
+    <div class="panel row" id="topBar" style="justify-content:space-between;">
+      <h1 style="margin:0;font-size:1.65rem;letter-spacing:.03em;text-shadow:0 2px 6px rgba(0,0,0,.55);">
         <span style="color:#f87171;">L</span><span style="color:#fb923c;">e</span><span style="color:#facc15;">x</span><span style="color:#4ade80;">i</span><span style="color:#38bdf8;">C</span><span style="color:#818cf8;">a</span><span style="color:#c084fc;">r</span><span style="color:#f472b6;">t</span><span style="color:#2dd4bf;">e</span><span style="color:#f0d77b;">s</span>
       </h1>
       <div class="row">
-        <label style="color:#38bdf8;font-weight:700;">Joueurs :
-          <select id="playerCount" style="color:#e0f2fe;border-color:#38bdf8;">
+        <label style="color:#fbbf24;font-weight:700;">Joueurs :
+          <select id="playerCount" style="color:#fbbf24;border-color:#fbbf24;">
             <option value="2">2</option>
             <option value="3">3</option>
             <option value="4">4 (solo)</option>
             <option value="4team">4 (2 équipes)</option>
           </select>
         </label>
-        <button id="newGameBtn" type="button" disabled style="background:linear-gradient(180deg,#4ade80,#16a34a);color:#052e16;border-color:#86efac;">Distribuer</button>
-        <button id="toggleArtBtn" type="button" style="color:#f472b6;border-color:#f472b6;">Images : On</button>
-        <button class="success" id="nextRoundBtn" type="button" disabled>Manche suivante</button>
-        <a id="helpBtn" href="aide.pdf" download="aide.pdf" class="pill" style="text-decoration:none;color:#fde047;border-color:#eab308;font-weight:700;padding:8px 12px;border-radius:8px;background:rgba(15,38,30,.92);">Aide</a>
+        <button id="newGameBtn" type="button" disabled style="color:#fbbf24;border-color:#fbbf24;">Distribuer</button>
+        <button id="toggleArtBtn" type="button" style="color:#fbbf24;border-color:#fbbf24;">Images : On</button>
+        <button id="nextRoundBtn" type="button" disabled style="color:#fbbf24;border-color:#fbbf24;">Manche suivante</button>
         <span id="dictStatus" class="muted" style="display:none;"></span>
       </div>
     </div>
@@ -253,6 +273,7 @@
   let lastArtSample = '—';
   let lastLoggedVersion = 0;
   let lastCycleNotice = '';
+  let welcomeDismissed = false;
   const artStatus = new Map();
   const draft = { hand: [], tableLeft: [], tableRight: [], sequence: [] };
 
@@ -548,6 +569,11 @@
     const useLast = document.getElementById('useLastWordChk').checked;
     const lw = state.lastWordPlay;
 
+    const welcomeBannerEl = document.getElementById('welcomeBanner');
+    if (welcomeBannerEl) {
+      const shouldShowWelcome = !welcomeDismissed && state.players.length === 0 && (state.phase === 'LOBBY' || state.phase === 'IDLE');
+      welcomeBannerEl.style.display = shouldShowWelcome ? 'flex' : 'none';
+    }
     const turnBannerEl = document.getElementById('turnBanner');
     if (turnBannerEl) {
       if (!state.players.length) {
@@ -708,6 +734,7 @@
       document.getElementById('btnStartOnline').disabled = (typeof seatIndex === 'number' && seatIndex !== 0);
       if (state && typeof seatIndex === 'number') state.mySeat = seatIndex;
       document.getElementById('netStatus').textContent = `Salon ${roomId}${typeof seatIndex === 'number' ? ` (#${seatIndex + 1})` : ''}`;
+      welcomeDismissed = true;
       setMsg(`Connecté au salon ${roomId}.`, 'ok');
     },
     onStateSync: (remote) => {
@@ -791,7 +818,7 @@
     const cfg = getSelectedRoomConfig();
     net.send({
       type: 'CREATE_ROOM',
-      name: document.getElementById('netName').value.trim() || 'Joueur',
+      name: document.getElementById('netName').value.trim() || 'Nom',
       maxPlayers: cfg.maxPlayers,
       mode: cfg.mode
     });
@@ -809,6 +836,10 @@
   document.getElementById('btnInitGame').onclick = () => {
     net.send({ type: 'START_GAME' });
     setMsg('Réinitialisation demandée au serveur.', 'ok');
+  };
+  document.getElementById('closeWelcomeBannerBtn').onclick = () => {
+    welcomeDismissed = true;
+    render();
   };
   document.getElementById('btnQuitGame').onclick = () => {
     if (confirm('Quitter et fermer le jeu ?')) {
@@ -887,6 +918,10 @@
 
   const urlInput = document.getElementById('netUrl');
   urlInput.value = getDefaultWsUrl();
+  if (new URLSearchParams(location.search).get('debug') === '1') {
+    urlInput.type = 'text';
+    urlInput.style.width = '240px';
+  }
   initLobbyPlaceholder();
   loadDefaultDictionary(false);
   net.connect(urlInput.value);
