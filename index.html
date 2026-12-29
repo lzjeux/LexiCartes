@@ -891,6 +891,7 @@
   document.getElementById('playWordBtn').onclick = () => {
     const word = normalize(getDraftWord());
     if (word.length < 2) return setMsg('Sélectionnez au moins 2 cartes.', 'err');
+    if (!draft.hand.length) return setMsg('Utilisez au moins une carte de votre main.', 'err');
     const totalSelected = draft.hand.length + draft.tableLeft.length + draft.tableRight.length;
     if (totalSelected < 2) return setMsg('Sélectionnez au moins 2 cartes.', 'err');
     if (draft.sequence.some(x => x.card.isJoker && !x.card.assignedLetter)) return setMsg('Attribuez une lettre à chaque joker.', 'err');
