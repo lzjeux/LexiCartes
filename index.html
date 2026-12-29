@@ -571,32 +571,49 @@
     const useLast = document.getElementById('useLastWordChk').checked;
     const lw = state.lastWordPlay;
 
-    const welcomeBannerEl = document.getElementById('welcomeBanner');
-    if (welcomeBannerEl) {
-      const shouldShowWelcome = !welcomeDismissed && state.players.length === 0 && (state.phase === 'LOBBY' || state.phase === 'IDLE');
-      welcomeBannerEl.style.display = shouldShowWelcome ? 'flex' : 'none';
-    }
+        const welcomeBannerEl = document.getElementById('welcomeBanner');
+    const welcomeTextEl = document.getElementById('welcomeBannerText');
     const turnBannerEl = document.getElementById('turnBanner');
+    const isPreDealPhase = !state.players.length
+      || state.phase === 'IDLE'
+      || state.phase === 'LOBBY'
+      || state.phase === 'READY_TO_DEAL';
+
+    let preDealMessage = '';
+    if (!state.players.length) {
+      preDealMessage = 'Créez un salon ou entrez un code salon pour jouer';
+    } else if (state.phase === 'IDLE' || state.phase === 'LOBBY') {
+      if (state.players.length < 2) {
+        preDealMessage = 'Salon prêt — en attente de joueurs pour démarrer';
+      } else {
+        preDealMessage = state.mySeat === 0
+          ? 'Salon prêt — cliquez sur "Lancer" pour démarrer'
+          : 'En attente que l'hôte clique sur "Lancer"';
+      }
+    } else if (state.phase === 'READY_TO_DEAL') {
+      preDealMessage = `Distributeur tiré au sort : ${dealer?.name || '—'} — cliquez sur "Distribuer"`;
+    }
+
+    if (welcomeBannerEl) {
+      const shouldShowWelcome = !welcomeDismissed && isPreDealPhase && Boolean(preDealMessage);
+      welcomeBannerEl.style.display = shouldShowWelcome ? 'flex' : 'none';
+      if (welcomeTextEl && preDealMessage) welcomeTextEl.textContent = preDealMessage;
+    }
+
     if (turnBannerEl) {
-      if (!state.players.length) {
-        turnBannerEl.className = 'turn-banner';
-        turnBannerEl.textContent = 'Créez un salon ou entrez un code salon pour jouer';
+      if (isPreDealPhase) {
+        turnBannerEl.style.display = 'none';
       } else if (state.phase === 'GAME_OVER' || state.phase === 'ENDED') {
+        turnBannerEl.style.display = 'flex';
         turnBannerEl.className = 'turn-banner';
         turnBannerEl.textContent = `Partie terminée — Gagnant : ${state.winnerLabel || 'fin de partie'}`;
-      } else if (state.phase === 'IDLE' || state.phase === 'LOBBY') {
-        turnBannerEl.className = 'turn-banner';
-        turnBannerEl.textContent = state.mySeat === 0
-          ? 'Salon prêt — cliquez sur "Lancer" pour démarrer'
-          : 'En attente que l\'hôte clique sur "Lancer"';
-      } else if (state.phase === 'READY_TO_DEAL') {
-        turnBannerEl.className = 'turn-banner';
-        turnBannerEl.textContent = `Distributeur tiré au sort : ${dealer?.name || '—'} — cliquez sur "Distribuer"`;
       } else if (state.phase === 'ROUND_END') {
+        turnBannerEl.style.display = 'flex';
         turnBannerEl.className = 'turn-banner';
         turnBannerEl.textContent = `Fin de manche — ${dealer?.name || '—'} : cliquez sur "Manche suivante"`;
       } else {
         const isMine = state.currentIndex === state.mySeat;
+        turnBannerEl.style.display = 'flex';
         turnBannerEl.className = `turn-banner ${isMine ? 'is-mine' : ''}`;
         const posLabel = state.players.length === 4 ? ` [${seatPosLabels[state.currentIndex] || ''}]` : '';
         const eqLabel = isTeamMode ? ` · Éq.${((cur?.teamId ?? (state.currentIndex % 2)) === 0 ? 'A' : 'B')}` : '';
@@ -742,6 +759,9 @@
     onStateSync: (remote) => {
       if (!remote) return;
       const phase = String(remote.phase || 'LOBBY').toUpperCase();
+      if (phase === 'IDLE' || phase === 'LOBBY' || phase === 'READY_TO_DEAL') {
+        welcomeDismissed = false;
+      }
       const mySeat = typeof remote.mySeat === 'number' ? remote.mySeat : (state?.mySeat ?? 0);
       const mappedPlayers = Array.isArray(remote.players)
         ? remote.players.map((p, idx) => {
