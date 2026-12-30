@@ -4,6 +4,7 @@
 // - Si reprise du mot précédent : TOUTES les lettres du mot précédent (n'importe quel ordre), tapis optionnel
 // - Sinon : au moins 1 carte du Tapis
 // - Vérification des jokers, du dictionnaire (si activé) et fin de manche/partie (109 pts)
+// - Route de santé /health pour Render
 
 const fs = require('fs');
 const path = require('path');
@@ -81,7 +82,6 @@ function buildDeck() {
       deck.push({ id: `${letter}${i}`, letter, baseValue: pts, isJoker: false, assignedLetter: null });
     }
   }
-  // 2 jokers
   for (let i = 1; i <= 2; i++) {
     deck.push({ id: `JOKER${i}`, letter: '*', baseValue: 0, isJoker: true, assignedLetter: null });
   }
@@ -227,7 +227,6 @@ function dealRound(room) {
   broadcastState(room);
 }
 
-// Validation complète de PLAY_WORD côté serveur
 function validatePlayWordSelection(room, player, msg) {
   const rawCardIds = Array.isArray(msg.cardIds) ? msg.cardIds : [];
   if (rawCardIds.length < 2) {
@@ -266,12 +265,10 @@ function validatePlayWordSelection(room, player, msg) {
     }
   }
 
-  // Règle 1 : au moins 1 carte de la Main
   if (usedFromHand.length < 1) {
     return { ok: false, reason: 'Vous devez utiliser au moins une carte de votre main.' };
   }
 
-  // Règle 2 : si reprise du mot précédent -> TOUTES ses lettres (tapis optionnel) ; sinon >= 1 carte du Tapis
   if (usedFromPrev.length > 0) {
     if (usedFromPrev.length !== prevCards.length) {
       return { ok: false, reason: 'Vous devez utiliser toutes les lettres du mot précédent.' };
@@ -311,7 +308,6 @@ function handlePlayWord(room, seatIndex, player, msg) {
 
   const { word, orderedCards, usedFromHand, usedFromTable, usedFromPrev, jokerAssignments } = check;
 
-  // Appliquer les assignations de jokers sur les cartes posées
   const playedCards = orderedCards.map((c) => (
     c.isJoker ? { ...c, assignedLetter: cardLetter(c, jokerAssignments) } : { ...c }
   ));
@@ -372,6 +368,15 @@ function handlePassTurn(room, seatIndex, player, msg) {
 
 const app = express();
 app.use(express.static(__dirname));
+app.get('/health', (req, res) => {
+  res.status(200).json({
+    ok: true,
+    rooms: rooms.size,
+    dictionarySize: dictionary.size,
+    uptimeSec: Math.floor(process.uptime())
+  });
+});
+
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
 
