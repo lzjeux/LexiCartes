@@ -15,7 +15,7 @@ const WebSocket = require('ws');
 
 const PORT = Number(process.env.PORT || 8787);
 const TARGET_SCORE = 109;
-const INITIAL_HAND_SIZE = 7;
+const INITIAL_HAND_SIZE = 6;
 const INITIAL_TABLE_SIZE = 8;
 
 const DECK_CFG = [
