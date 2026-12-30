@@ -914,8 +914,8 @@
   };
 
   document.getElementById('discardBtn').onclick = () => {
-    if (!draft.hand.length) return setMsg('Sélectionnez au moins 1 carte de votre main.', 'err');
-    net.send({ type: 'PASS_TURN', cardIds: draft.hand.map(c => c.id) });
+    if (draft.hand.length !== 1) return setMsg('Sélectionnez exactement 1 carte de votre main pour passer.', 'err');
+    net.send({ type: 'PASS_TURN', cardIds: [draft.hand[0].id] });
   };
 
   async function loadDefaultDictionary(forceFetch = false) {

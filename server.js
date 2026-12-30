@@ -347,7 +347,7 @@ function handlePassTurn(room, seatIndex, player, msg) {
   if (room.turnIndex !== seatIndex) return sendActionRejected(player, 'Ce n\'est pas votre tour.');
 
   const cardIds = Array.isArray(msg.cardIds) ? msg.cardIds : [];
-  if (cardIds.length < 1) return sendActionRejected(player, 'Sélectionnez au moins 1 carte de votre main.');
+  if (cardIds.length !== 1) return sendActionRejected(player, 'Vous ne pouvez poser qu\'une seule carte pour passer votre tour.');
 
   const handMap = new Map(player.hand.map((c) => [c.id, c]));
   const discarded = [];
